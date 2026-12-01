@@ -31,5 +31,7 @@ $unlockOpt = if ($Unlock) { "auto_unlock=true" } else { "auto_unlock=false" }
 $pyArgs = @("flash", "-t", $Target, "-O", $unlockOpt, $Hex)
 if ($Probe) { $pyArgs += @("-u", $Probe) }
 
+# pyOCD logs to stderr; in Windows PowerShell 5.1 "Stop" would make that fatal.
+$ErrorActionPreference = "Continue"
 & $pyocd @pyArgs
 exit $LASTEXITCODE

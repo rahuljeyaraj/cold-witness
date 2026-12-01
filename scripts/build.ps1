@@ -24,6 +24,8 @@ $p = if ($Pristine) { "always" } else { "auto" }
 $westArgs = @("west", "build", "-p", $p, "-b", $Board, "-d", $build, $app) + $Extra
 
 # --chdir into the NCS workspace so west finds its manifest.
+# West logs to stderr; in Windows PowerShell 5.1 "Stop" would make that fatal.
+$ErrorActionPreference = "Continue"
 & $nrfutil sdk-manager toolchain launch --ncs-version $NcsVersion --chdir $NcsDir -- @westArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $merged = Join-Path $build "merged.hex"
