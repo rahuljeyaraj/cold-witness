@@ -5,8 +5,9 @@ Proteus-IV (nRF54L15) evaluation board. It keeps its own time, chains and
 signs its own record, and is read by tapping a phone on the closed box.
 
 **Status:** early build. The record format is written (`docs/FORMAT.md`)
-and the Python verifier implements it, tested on simulated trips that are
-kept as shared test vectors (`vectors/`). The firmware folder holds the
+and the verifier implements it twice, in Python and in TypeScript, both
+tested on simulated trips that are kept as shared test vectors
+(`vectors/`). The firmware folder holds the
 board overlay and a copy of the Zephyr Bluetooth LE peripheral sample; the
 logger firmware itself is not written yet.
 
@@ -14,7 +15,8 @@ logger firmware itself is not written yet.
 
 - `firmware/` — Zephyr / nRF Connect SDK application for the board.
 - `verifier/` — the log verifier in Python, with the trip simulator that
-  makes the test vectors. A TypeScript module for the phone comes next.
+  makes the test vectors; `verifier/ts/` is the same verifier in
+  TypeScript for the phone.
 - `vectors/` — signed test logs and the verdict each must get, shared by
   every verifier.
 - `web/` — notes on the phone receiver. See the licence note below.

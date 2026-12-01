@@ -1,0 +1,17 @@
+{
+  "name": "@cold-witness/verify",
+  "version": "0.1.0",
+  "description": "Checks and judges Cold-witness cold-chain logs and NFC links (docs/FORMAT.md), in the browser or Node",
+  "license": "MIT",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run typecheck && esbuild test/vectors.test.ts --bundle --platform=node --format=cjs --outfile=build/vectors.test.cjs --log-level=warning && node --test build/vectors.test.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.8.3"
+  }
+}

@@ -30,7 +30,7 @@ TEST_DEVICE_ID = bytes.fromhex("c0dec0ffee000001")
 TEST_FW_BUILD = bytes.fromhex("92d78e5000000000")
 TEST_FW_VERSION = (0 << 16) | (1 << 8) | 0
 CAPACITY = 70912  # 1108 KB log partition / 16
-LINK_BASE = "https://rahuljeyaraj.github.io/cold-witness/"
+LINK_BASE = "https://rahuljeyaraj.github.io/cold-witness-app/"
 
 # 2026-12-07 09:00:00 UTC
 DEFAULT_SEAL_MS = 1796634000000

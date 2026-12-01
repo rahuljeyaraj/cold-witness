@@ -9,8 +9,8 @@ INCOMPLETE or INVALID. It reports time out of band, the longest excursion,
 the peak, minimum, maximum, average and mean kinetic temperature, every
 event, any stretch with no data, and the clock error for the trip.
 
-A TypeScript module for the phone comes next and must agree with this one
-on every file in `vectors/`.
+The TypeScript port for the phone is in `ts/`. It agrees with this one on
+every file in `vectors/`, and CI checks both.
 
 ## Set up
 
