@@ -36,14 +36,17 @@ On Windows:
 .\scripts\build.ps1
 ```
 
-That runs `west build` inside the v3.4.2 toolchain and writes
-`firmware/build/merged.hex`. Every push is also built by GitHub Actions in
-Nordic's `sdk-nrf-toolchain` container.
+That runs `west build` (sysbuild) inside the v3.4.2 toolchain. The image is
+`firmware/build/firmware/zephyr/zephyr.hex`; sysbuild adds
+`firmware/build/merged.hex` only when there is more than one image. Every
+push is also built by GitHub Actions in Nordic's `sdk-nrf-toolchain`
+container, and the image is kept as a build artifact.
 
 ## Flashing
 
 The board files have no pyOCD runner, so pyOCD (0.37 or newer, target
-`nrf54l`) is called directly on the merged hex:
+`nrf54l`) is called directly on the hex. Auto-unlock is off by default,
+because an unlock is a full erase and wipes the device keys:
 
 ```
 .\scripts\flash.ps1

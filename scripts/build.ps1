@@ -26,4 +26,6 @@ $westArgs = @("west", "build", "-p", $p, "-b", $Board, "-d", $build, $app) + $Ex
 # --chdir into the NCS workspace so west finds its manifest.
 & $nrfutil sdk-manager toolchain launch --ncs-version $NcsVersion --chdir $NcsDir -- @westArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Write-Host "Image: $build\merged.hex"
+$merged = Join-Path $build "merged.hex"
+$img = if (Test-Path $merged) { $merged } else { Join-Path $build "firmware\zephyr\zephyr.hex" }
+Write-Host "Image: $img"

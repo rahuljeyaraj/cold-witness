@@ -26,12 +26,12 @@ jobs:
           - ophelia4ev/nrf54l15/cpuapp
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: cold-witness
 
       - name: Cache the NCS workspace
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ncs
           key: ncs-${{ env.NCS_VERSION }}
@@ -55,7 +55,7 @@ jobs:
         run: echo "safe=$(echo '${{ matrix.board }}' | tr '/' '_')" >> "$GITHUB_OUTPUT"
 
       - name: Upload the image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-${{ steps.name.outputs.safe }}
           path: |
@@ -63,4 +63,5 @@ jobs:
             build/firmware/zephyr/zephyr.hex
             build/firmware/zephyr/zephyr.elf
             build/firmware/zephyr/.config
-          if-no-files-found: warn
+          if-no-files-found: error
+          include-hidden-files: true

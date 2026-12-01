@@ -1,5 +1,5 @@
 # Flash the merged image with pyOCD (target nrf54l).
-#   .\scripts\flash.ps1               # flash firmware/build/merged.hex
+#   .\scripts\flash.ps1               # flash the last build
 #   .\scripts\flash.ps1 -Unlock       # allow a mass erase if the chip is locked
 #
 # Auto-unlock is OFF by default. An unlock is a full erase, and a full erase
@@ -14,7 +14,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
-if (-not $Hex) { $Hex = Join-Path $repo "firmware\build\merged.hex" }
+# Sysbuild writes merged.hex only when there is more than one image
+# (bootloader, second core). With one image, flash the app's zephyr.hex.
+if (-not $Hex) {
+    $build = Join-Path $repo "firmware\build"
+    $Hex = Join-Path $build "merged.hex"
+    if (-not (Test-Path $Hex)) { $Hex = Join-Path $build "firmware\zephyr\zephyr.hex" }
+}
 if (-not (Test-Path $Hex)) { throw "No image at $Hex. Run scripts\build.ps1 first." }
 
 $pyocd = (Get-Command pyocd -ErrorAction SilentlyContinue).Source
