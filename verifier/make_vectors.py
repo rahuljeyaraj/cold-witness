@@ -39,7 +39,8 @@ def write(name: str, data: bytes, desc: str, nonce: bytes | None, link: str | No
         doc["link"] = link
         doc["link_valid"] = lr.valid
     (OUT / f"{name}.cwlog").write_bytes(data)
-    (OUT / f"{name}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    (OUT / f"{name}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8",
+                                      newline="\n")
     print(f"{name:<22} {got['verdict']:<10} {len(data):>7} bytes")
 
 
@@ -82,7 +83,8 @@ def main() -> None:
         "link": bad_link,
         "link_valid": False,
     }
-    (OUT / "tampered_link.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    (OUT / "tampered_link.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8",
+                                            newline="\n")
     print(f"{'tampered_link':<22} link invalid")
 
 
