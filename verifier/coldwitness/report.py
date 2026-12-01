@@ -154,6 +154,7 @@ def summary(rep: Report) -> dict:
         "drops": sum(e.type == "DROP" for e in j.events),
         "boots": sum(e.type == "BOOT" for e in j.events),
         "taps": sum(e.type == "TAP" for e in j.events),
+        "buttons": sum(e.type == "BUTTON" for e in j.events),
     }
 
 

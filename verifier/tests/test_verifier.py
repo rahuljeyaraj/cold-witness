@@ -126,6 +126,32 @@ def test_reset_button_is_an_event_not_a_break():
     assert len(boots) == 1 and "PIN" in boots[0].detail
 
 
+def test_button_press_is_logged():
+    rep = check(trip("box_opened"))
+    assert rep.verdict == PASS
+    presses = [e for e in rep.judgement.events if e.type == "BUTTON"]
+    assert len(presses) == 1
+    # Pressed at hour 26:12 after a 09:00 seal.
+    at = TRIPS["box_opened"][0].seal_phone_ms + (26 * 3600 + 12 * 60) * 1000
+    assert presses[0].real_ms == pytest.approx(at, abs=1)
+
+
+def test_unknown_event_type_is_invalid():
+    # 0x09 is reserved: a log containing it is rejected, even re-signed.
+    spec = TRIPS["hand"][0]
+    t = simulate(spec)
+    recs = list(t.records)
+    recs[2] = fmt.Record(recs[2].seq, 0x09, recs[2].t)
+    from coldwitness.sim import make_test_key, sign, statement_for
+
+    m = statement_for(t.seal, t.seal_bytes, recs, fmt.KIND_READOUT, recs[-1].t + 1)
+    lf = fmt.LogFile(t.pubkey, m, sign(make_test_key(), m), t.seal_bytes,
+                     [r.pack() for r in recs])
+    rep = verify_log(lf.pack())
+    assert rep.verdict == INVALID
+    assert any("unknown type" in w for w in rep.invalid_reasons)
+
+
 def test_power_loss_places_both_sides():
     t = trip("power_loss")
     j = check(t).judgement

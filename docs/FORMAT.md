@@ -5,11 +5,13 @@ the phone page. Each of them follows this file; if the code and this file
 disagree, the code is wrong. A change to any layout here bumps the
 version number.
 
-Status: draft 2, 2026-12-01. No firmware writes it yet. The Python
+Status: draft 3, 2026-12-01. No firmware writes it yet. The Python
 verifier in `verifier/` implements it, and the test vectors in `vectors/`
-are its first output. Draft 2 settles the judging edge cases found while
-writing the verifier (section 10.3) and adds the log file (section 12).
-No byte layout changed, so the version stays 1.
+are its first output. Draft 2 settled the judging edge cases found while
+writing the verifier (section 10.3) and added the log file (section 12).
+Draft 3 adds the trip button: the `BUTTON` event, and `NEW_TRIP` only
+after a button press. No existing byte layout changed and no device has
+been built, so the version stays 1.
 
 Contents:
 
@@ -85,14 +87,15 @@ Unused bytes of `data` are reserved (zero).
 | Code | Name      | When it is written | `data` |
 |-----:|-----------|--------------------|--------|
 | 0x01 | `READING` | At every sample wake. | `i16 temp`, `u8 status` (0 good, 1 sensor did not answer, 2 conversion out of range; `temp` is 0x8000 unless status is 0), 3 reserved. |
-| 0x02 | `BOOT`    | At every boot that is not a wake from System OFF by the GRTC, the ITDS pin or the NFC field: power-on, brown-out, reset pin, watchdog, lock-up, soft reset. A press of the reset button is therefore logged, and serves as an event mark. | `u32 cause` (Zephyr `hwinfo` `RESET_*` bits as read at boot), `u16` reserved. |
+| 0x02 | `BOOT`    | At every boot that is not a wake from System OFF by the GRTC, the ITDS pin, the trip button or the NFC field: power-on, brown-out, reset pin, watchdog, lock-up, soft reset. A press of the board's reset button is therefore logged. | `u32 cause` (Zephyr `hwinfo` `RESET_*` bits as read at boot), `u16` reserved. |
 | 0x03 | `DROP`    | When the WSEN-ITDS free-fall interrupt wakes the module. | `u8 ff_src` (ITDS free-fall source register as read), 5 reserved. |
 | 0x04 | `TAP`     | When an NFC field wakes the module. | All reserved. |
 | 0x05 | `CELL`    | Once a day, just after a sample wake, so it shows the cell under load. | `u16 millivolts`, 4 reserved. |
 | 0x06 | `ARRIVE`  | When a phone sends the arrival anchor (section 8). | `u48 phone_ms`, the phone's Unix time in ms at the moment the device read `t`. |
 | 0x07 | `FULL`    | Written once, in the last slot of the log partition, when it fills. No record follows it. | All reserved. |
+| 0x08 | `BUTTON`  | When the trip button wakes the module or is pressed while it is awake. The button is inside the box, so a press means the box was open. | All reserved. |
 
-Codes 0x08 to 0x7F are reserved for later versions. Codes 0x80 to 0xFF
+Codes 0x09 to 0x7F are reserved for later versions. Codes 0x80 to 0xFF
 are for bench and debug builds and must never appear in a sealed trip.
 
 `u48 phone_ms` runs to the year 10889.
@@ -241,8 +244,9 @@ characters.
 
 ## 8. The Bluetooth LE service
 
-The radio is off from sealing until an NFC tap or a reset-button press.
-Either one opens an advertising window of 60 seconds; a connection keeps
+The radio is off from sealing until an NFC tap through the lid or a press
+of the trip button inside the box. Either one opens an advertising window
+of 60 seconds, and the device remembers which one opened it; a connection keeps
 it open, and the radio goes off again 10 seconds after the last
 disconnect. Advertising name `CW-` plus the first 4 hex digits of the
 key ID. Advertising data carries the service UUID.
@@ -276,7 +280,7 @@ Status codes: 0 `OK`, 1 `UNKNOWN_OPCODE`, 2 `BAD_LENGTH`, 3 `BAD_STATE`
 | 0x05 | `ARRIVE` | `u64 phone_ms` | the 16-byte `ARRIVE` record as written | sealed, arrived |
 | 0x06 | `READ_LOG` | `u32 first`, `u32 count` (records `first` to `first + count - 1`; `count` 0 means to the end) | after the last notification: `u32 first`, `u32 sent` | sealed, arrived |
 | 0x07 | `SIGN` | 16-byte nonce | `M` (160 bytes, kind 2) then the 64-byte signature | sealed, arrived |
-| 0x08 | `NEW_TRIP` | `device_id` 8, as a confirmation | none | arrived |
+| 0x08 | `NEW_TRIP` | `device_id` 8, as a confirmation | none | arrived, window opened by the button |
 
 `COMMISSION` checks the parameters (`period_s` 10 to 3600,
 `band_low < band_high`, `arm_mode` 0 to 3, `drop_rule` 0 or 1), records
@@ -299,9 +303,12 @@ new, not a replay of an old one over a shorter log.
 
 `NEW_TRIP` ends an arrived trip: the device marks the old log slots empty
 (section 11), clears the seal and goes back to unsealed. The key stays
-the same; the next trip has its own `h0`. A sealed trip with no arrival
-cannot be ended over the air. The only way to clear it is a full erase
-through the debug port, which also wipes the key.
+the same; the next trip has its own `h0`. It is accepted only when the
+current radio window was opened by the trip button, so it needs a hand
+inside the open box: a phone at the lid can read the log but never clear
+it. In any other window it gets `BAD_STATE`. A sealed trip with no
+arrival cannot be ended over the air at all. The only way to clear it is
+a full erase through the debug port, which also wipes the key.
 
 ## 9. Trip states
 
@@ -313,8 +320,8 @@ UNSEALED --COMMISSION--> SEALED --ARRIVE--> ARRIVED --NEW_TRIP--> UNSEALED
 
 - **Unsealed.** No seal record, nothing is logged. The tap link carries a
   statement with `verdict` 0.
-- **Sealed.** Sample wakes, drops, taps, boots and the daily cell reading
-  are logged. No setting can be changed: `COMMISSION` gets `BAD_STATE`.
+- **Sealed.** Sample wakes, drops, taps, button presses, boots and the
+  daily cell reading are logged. No setting can be changed: `COMMISSION` gets `BAD_STATE`.
 - **Arrived.** Logging goes on as in the sealed state, so a log read late
   still shows what happened after the arrival tap. The verifier judges the
   trip up to the last `ARRIVE` record.

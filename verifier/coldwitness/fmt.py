@@ -21,6 +21,7 @@ TAP = 0x04
 CELL = 0x05
 ARRIVE = 0x06
 FULL = 0x07
+BUTTON = 0x08
 TYPE_NAMES = {
     READING: "READING",
     BOOT: "BOOT",
@@ -29,6 +30,7 @@ TYPE_NAMES = {
     CELL: "CELL",
     ARRIVE: "ARRIVE",
     FULL: "FULL",
+    BUTTON: "BUTTON",
 }
 
 NO_TEMP = -0x8000  # 0x8000 as i16
@@ -179,6 +181,10 @@ class Record:
         return cls(seq, ARRIVE, t, phone_ms.to_bytes(6, "little"))
 
     @classmethod
+    def button(cls, seq: int, t: int) -> "Record":
+        return cls(seq, BUTTON, t, bytes(6))
+
+    @classmethod
     def full(cls, seq: int, t: int) -> "Record":
         return cls(seq, FULL, t, bytes(6))
 
@@ -195,7 +201,7 @@ def reserved_ok(r: Record) -> bool:
         return d[4:] == b"\0\0"
     if r.type == DROP:
         return d[1:] == b"\0" * 5
-    if r.type in (TAP, FULL):
+    if r.type in (TAP, FULL, BUTTON):
         return d == b"\0" * 6
     if r.type == CELL:
         return d[2:] == b"\0" * 4

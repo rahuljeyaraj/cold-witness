@@ -59,7 +59,7 @@ def sign(key: ec.EllipticCurvePrivateKey, m: bytes) -> bytes:
 @dataclass
 class Event:
     at_s: float  # true seconds after sealing
-    kind: str  # drop, tap, reset_pin, power_loss
+    kind: str  # drop, tap, button, reset_pin, power_loss
     arg: float = 0  # power_loss: seconds without power
 
 
@@ -262,6 +262,8 @@ def simulate(spec: TripSpec, key: ec.EllipticCurvePrivateKey | None = None) -> T
                 add(lambda s, ts=ts: Record.drop(s, dev_t(ts), 0x3F))
             elif kind == "tap":
                 add(lambda s, ts=ts: Record.tap(s, dev_t(ts)))
+            elif kind == "button":
+                add(lambda s, ts=ts: Record.button(s, dev_t(ts)))
 
     # Arrival: tap the box (the link), then ARRIVE and SIGN over Bluetooth.
     link = None

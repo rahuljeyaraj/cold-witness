@@ -115,6 +115,23 @@ _add(
 
 _add(
     TripSpec(
+        name="box_opened",
+        duration_s=2 * DAY,
+        temp=fridge,
+        ppm=2.4,
+        events=[Event(26 * HOUR + 12 * 60, "button")],
+        shipment_id="CW-OPEN-01",
+        note="trip button pressed at hour 26",
+        seed=19,
+    ),
+    "PASS",
+    "Two days in band; the trip button inside the box is pressed at hour 26. "
+    "The press is logged, so the reader sees the box was opened, but the "
+    "temperature rules still pass.",
+)
+
+_add(
+    TripSpec(
         name="power_loss",
         duration_s=2 * DAY,
         temp=fridge,

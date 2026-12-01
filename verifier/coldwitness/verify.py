@@ -423,7 +423,8 @@ def judge(seal: Seal, recs: list[Record], nominal: bool = False) -> Judgement:
             )
         else:
             events.append(
-                Event(r.seq, fmt.TYPE_NAMES[r.type], sg, r.t, real_ms(sg, r.t),
+                Event(r.seq, fmt.TYPE_NAMES.get(r.type, f"0x{r.type:02x}"), sg, r.t,
+                      real_ms(sg, r.t),
                       _detail(r), judged)
             )
 

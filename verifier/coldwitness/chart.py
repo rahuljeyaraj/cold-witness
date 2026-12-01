@@ -49,7 +49,8 @@ def draw(rep: Report, path: str) -> None:
                 color="#e63946", ms=3, label="out of band")
 
     marks = {"DROP": ("#f4a261", "drop"), "BOOT": ("#6a4c93", "reset"),
-             "TAP": ("#457b9d", "tap"), "ARRIVE": ("#2a9d8f", "arrival")}
+             "TAP": ("#457b9d", "tap"), "BUTTON": ("#e9c46a", "button (box open)"),
+             "ARRIVE": ("#2a9d8f", "arrival")}
     seen = set()
     for e in j.events:
         if e.type in marks and e.real_ms is not None:

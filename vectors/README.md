@@ -27,7 +27,8 @@ reproducible: a fixed test key and deterministic signatures (RFC 6979).
 | `clean` | PASS | Four days at 60 s in a fridge, strict rules, crystal at -12.7 ppm, one tap on the way. |
 | `excursion` | FAIL | A 50-minute excursion to 11 °C breaks the 30-minute single limit; a 5-minute blip is under the 10-minute alarm delay and not counted. |
 | `drop` | FAIL | In band throughout, but a drop with the drop rule on. |
-| `reset_button` | PASS | The reset button is pressed; device time keeps running, so the press is an event, not a break. |
+| `reset_button` | PASS | The board's reset button is pressed; this assumes device time keeps running through a pin reset (not yet checked on the chip), so the press is an event, not a break. |
+| `box_opened` | PASS | The trip button inside the box is pressed at hour 26: logged as `BUTTON`, so the reader sees the box was opened; the temperature rules still pass. |
 | `power_loss` | INCOMPLETE | Power lost for 37 minutes; device time restarts, so the log has a time break. |
 | `warm_seal` | PASS | Sealed at 21 °C, cools into the band in about an hour; passes only because it arms at the first in-band reading. RC clock at +310 ppm. |
 | `no_arrival` | INCOMPLETE | Read out with no arrival anchor; times are uncorrected. |
