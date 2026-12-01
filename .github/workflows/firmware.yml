@@ -1,0 +1,66 @@
+name: firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Keep the NCS version in step with the container tag below and with
+# scripts/build.ps1.
+env:
+  NCS_VERSION: v3.4.2
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # Nordic's toolchain image. Its BASH_ENV script puts west, the
+    # compiler and Python on PATH for every bash step.
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.4.2
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        board:
+          - ophelia4ev/nrf54l15/cpuapp
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          path: cold-witness
+
+      - name: Cache the NCS workspace
+        uses: actions/cache@v4
+        with:
+          path: ncs
+          key: ncs-${{ env.NCS_VERSION }}
+
+      - name: Fetch NCS
+        run: |
+          if [ ! -d ncs/.west ]; then
+            west init -m https://github.com/nrfconnect/sdk-nrf --mr "$NCS_VERSION" ncs
+          fi
+          cd ncs
+          west update --narrow -o=--depth=1
+
+      - name: Build
+        run: |
+          cd ncs
+          west build -p always -b "${{ matrix.board }}" \
+            -d "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/cold-witness/firmware"
+
+      - name: Board name for the artifact
+        id: name
+        run: echo "safe=$(echo '${{ matrix.board }}' | tr '/' '_')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the image
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ steps.name.outputs.safe }}
+          path: |
+            build/merged.hex
+            build/firmware/zephyr/zephyr.hex
+            build/firmware/zephyr/zephyr.elf
+            build/firmware/zephyr/.config
+          if-no-files-found: warn

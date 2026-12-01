@@ -1,0 +1,61 @@
+# Cold-witness
+
+A sealed cold-chain temperature logger built on one Würth Elektronik
+Proteus-IV (nRF54L15) evaluation board. It keeps its own time, chains and
+signs its own record, and is read by tapping a phone on the closed box.
+
+**Status:** early build. The firmware folder holds a copy of the Zephyr
+Bluetooth LE peripheral sample, used to prove the toolchain and CI. Nothing
+here is the logger yet.
+
+## Layout
+
+- `firmware/` — Zephyr / nRF Connect SDK application for the board.
+- `verifier/` — the log verifier (Python first, then a TypeScript module for
+  the phone).
+- `web/` — notes on the phone receiver. See the licence note below.
+- `docs/` — the record format, wiring, board changes and results.
+- `scripts/` — build, flash and bench helpers.
+
+## Building the firmware
+
+Toolchain: nRF Connect SDK v3.4.2 (Zephyr 4.4), installed with nRF Util:
+
+```
+nrfutil install sdk-manager
+nrfutil sdk-manager install v3.4.2
+```
+
+Build target: `ophelia4ev/nrf54l15/cpuapp`. Zephyr has no Proteus-IV board,
+so the firmware uses the Würth Ophelia-IV board (same nRF54L15) with an
+overlay.
+
+On Windows:
+
+```
+.\scripts\build.ps1
+```
+
+That runs `west build` inside the v3.4.2 toolchain and writes
+`firmware/build/merged.hex`. Every push is also built by GitHub Actions in
+Nordic's `sdk-nrf-toolchain` container.
+
+## Flashing
+
+The board files have no pyOCD runner, so pyOCD (0.37 or newer, target
+`nrf54l`) is called directly on the merged hex:
+
+```
+.\scripts\flash.ps1
+```
+
+## Phone receiver and licences
+
+The phone receiver is a fork of Würth Elektronik's Bluetooth LE Terminal
+app, whose source Würth publishes on GitHub. That app is under Würth's own
+licence, not an open-source licence, and the fork stays under it.
+
+Everything in this repository is our own work under the MIT licence
+(`LICENSE`), kept apart from the forked code. The one exception is noted at
+the top of each file copied from a Zephyr sample, which keeps its original
+Apache-2.0 header.

@@ -1,0 +1,23 @@
+# Zephyr / west build output
+build/
+build_*/
+firmware/build*/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs and local data
+*.log
+runs/local/
