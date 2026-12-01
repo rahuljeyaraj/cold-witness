@@ -14,7 +14,8 @@ here is the logger yet.
 - `verifier/` — the log verifier (Python first, then a TypeScript module for
   the phone).
 - `web/` — notes on the phone receiver. See the licence note below.
-- `docs/` — the record format, wiring, board changes and results.
+- `docs/` — the record format (`docs/FORMAT.md`), wiring, board changes
+  and results.
 - `scripts/` — build, flash and bench helpers.
 
 ## Building the firmware
@@ -36,9 +37,11 @@ On Windows:
 .\scripts\build.ps1
 ```
 
-That runs `west build` (sysbuild) inside the v3.4.2 toolchain. The image is
-`firmware/build/firmware/zephyr/zephyr.hex`; sysbuild adds
-`firmware/build/merged.hex` only when there is more than one image. Every
+That runs `west build` (sysbuild) inside the v3.4.2 toolchain, for the
+crystal clock by default (`-Clock rc` for the internal RC; see
+`firmware/README.md`). The image is
+`firmware/build-xtal/firmware/zephyr/zephyr.hex`; sysbuild adds
+`merged.hex` only when there is more than one image. Every
 push is also built by GitHub Actions in Nordic's `sdk-nrf-toolchain`
 container, and the image is kept as a build artifact.
 

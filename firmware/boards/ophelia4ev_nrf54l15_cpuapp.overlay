@@ -1,0 +1,222 @@
+/*
+ * Copyright (c) 2026 Cold-witness contributors
+ * SPDX-License-Identifier: MIT
+ *
+ * Würth Proteus-IV EV board (2621129024001) on top of Zephyr's Ophelia-IV
+ * board files (ophelia4ev/nrf54l15/cpuapp, NCS v3.4.2). Both modules carry
+ * the same nRF54L15; Zephyr has no Proteus-IV board.
+ *
+ * Pin sources: Proteus-IV EV-board manual v1.0, tables 6, 7, 11 and 12.
+ *
+ *   P1.04 / P1.15 / P1.06 / P1.07  UART20 to the FTDI (JP2, as Ophelia-IV)
+ *   P1.09  LED_0, yellow            P1.11  LED_1, blue
+ *   P1.02 / P1.03  NFC1 / NFC2 (header P2 pins 1 and 4)
+ *   P1.08  I2C SCL (header P2 pin 2)  P1.10  I2C SDA (header P2 pin 3)
+ *   P0.01  WSEN-ITDS INT_0 (header P2 pin 8)
+ *   P1.00 / P1.01  32.768 kHz crystal at Q1 (header P2 pins 10 and 9 are
+ *                  lost once R1 and R2 come off)
+ */
+
+/* ---------------------------------------------------------------------
+ * 1. Remove what the Ophelia-IV files put on our pins, or on pins the
+ *    Proteus-IV EV board does not wire.
+ * ------------------------------------------------------------------- */
+
+/ {
+	aliases {
+		/delete-property/ led2;
+		/delete-property/ led3;
+		/delete-property/ pwm-led0;
+		/delete-property/ sw0;
+		/delete-property/ sw1;
+		/delete-property/ sw2;
+		/delete-property/ sw3;
+		/delete-property/ mcuboot-button0;
+	};
+
+	leds {
+		/* P2.00 is a spare pin on JP1 here; P1.10 is our I2C SDA. */
+		/delete-node/ led_2;
+		/delete-node/ led_3;
+	};
+
+	/* The PWM LED drives P1.10. */
+	/delete-node/ pwmleds;
+
+	/*
+	 * Ophelia-IV buttons sit on P2.03, P1.12, P1.13 and P1.14. On the
+	 * Proteus-IV EV board those are FTDI CBUS and DTR lines behind JP2,
+	 * open by default. The only button here is reset.
+	 */
+	/delete-node/ buttons;
+};
+
+&led0 {
+	label = "Yellow LED 0";
+};
+
+&led1 {
+	label = "Blue LED 1";
+};
+
+&pwm20 {
+	status = "disabled";
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-1;
+	/delete-property/ pinctrl-names;
+};
+
+/* UART30 RX is on P0.01, our ITDS interrupt. Keep it off and unpinned. */
+&uart30 {
+	status = "disabled";
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-1;
+	/delete-property/ pinctrl-names;
+};
+
+/* The Proteus-IV EV board has no MX25R64 on port 2. */
+&spi00 {
+	status = "disabled";
+	/delete-property/ cs-gpios;
+	/delete-property/ pinctrl-0;
+	/delete-property/ pinctrl-1;
+	/delete-property/ pinctrl-names;
+	/delete-node/ mx25r6435f@0;
+};
+
+/*
+ * The GRTC clock-out pin group (P1.08 fast clock, P0.04 32 kHz) is marked
+ * omit-if-no-ref in the board pinctrl and nothing references it, so it
+ * never reaches P1.08. Nothing to delete; do not add a pinctrl to &grtc.
+ */
+
+/* ---------------------------------------------------------------------
+ * 2. Clocks.
+ * ------------------------------------------------------------------- */
+
+/*
+ * Würth 830009706 is a 9 pF crystal; the Ophelia-IV value of 17 pF would
+ * pull it slow. Used only by the crystal build (clock-xtal.conf); the RC
+ * build never starts the LFXO.
+ */
+&lfxo {
+	load-capacitors = "internal";
+	load-capacitance-femtofarad = <9000>;
+};
+
+/* ---------------------------------------------------------------------
+ * 3. I2C to the Würth Sensor FeatherWing (TIDS, ITDS; PADS and HIDS are
+ *    put in power-down by the firmware).
+ *
+ *    TWIM21: serial instance 20 is UART20 (console), and only the
+ *    instances 20 to 22 share the PERI power domain with port P1.
+ *    SCL must be on a dedicated clock pin (nRF54L15 datasheet, "Clock
+ *    pins"): P1.08 is one, P1.10 is not. So SCL is P1.08 and SDA P1.10.
+ *    The FeatherWing has 1 kOhm pull-ups (its JP2), so no internal pulls.
+ * ------------------------------------------------------------------- */
+
+&pinctrl {
+	i2c21_default: i2c21_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 8)>,
+				<NRF_PSEL(TWIM_SDA, 1, 10)>;
+		};
+	};
+
+	i2c21_sleep: i2c21_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SCL, 1, 8)>,
+				<NRF_PSEL(TWIM_SDA, 1, 10)>;
+			low-power-enable;
+		};
+	};
+};
+
+sensor_i2c: &i2c21 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c21_default>;
+	pinctrl-1 = <&i2c21_sleep>;
+	pinctrl-names = "default", "sleep";
+
+	/*
+	 * The sensor nodes are added in session 12, after an I2C scan on the
+	 * real FeatherWing: its manual gives no addresses, and the ITDS
+	 * interrupt header (CON1) is not fitted.
+	 */
+};
+
+/ {
+	zephyr,user {
+		/* WSEN-ITDS INT_0. Port 0 pins can wake from System OFF. */
+		itds-int-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+/* NFCT stays enabled from the board files: P1.02 and P1.03 are NFC pads. */
+
+/* ---------------------------------------------------------------------
+ * 4. RRAM partitions. No MCUboot, so no second slot.
+ *
+ *    0x000000  384 KB  app      (the image links here, offset 0)
+ *    0x060000   32 KB  storage  (ZMS: chain head, counters, seal; and
+ *                                Bluetooth settings)
+ *    0x068000 1108 KB  log      (raw circular log, 16-byte records:
+ *                                70,912 records, 49 days at one a minute)
+ *    0x17d000          end of the 1524 KB application RRAM
+ * ------------------------------------------------------------------- */
+
+&cpuapp_rram {
+	/delete-node/ partitions;
+
+	partitions {
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		slot0_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "app";
+			reg = <0x0 DT_SIZE_K(384)>;
+		};
+
+		storage_partition: partition@60000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x60000 DT_SIZE_K(32)>;
+		};
+
+		log_partition: partition@68000 {
+			compatible = "zephyr,mapped-partition";
+			label = "log";
+			reg = <0x68000 DT_SIZE_K(1108)>;
+		};
+	};
+};
+
+/* ---------------------------------------------------------------------
+ * 5. Retained RAM. z_sys_poweroff() drops retention for all RAM except
+ *    regions declared here. 4 KB at the top of SRAM.
+ * ------------------------------------------------------------------- */
+
+/ {
+	cpuapp_sram@2003f000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2003f000 DT_SIZE_K(4)>;
+		zephyr,memory-region = "RetainedMem";
+		status = "okay";
+
+		retainedmem0: retainedmem {
+			compatible = "zephyr,retained-ram";
+			status = "okay";
+		};
+	};
+
+	aliases {
+		retainedmemdevice = &retainedmem0;
+	};
+};
+
+&cpuapp_sram {
+	reg = <0x20000000 DT_SIZE_K(252)>;
+	ranges = <0x0 0x20000000 0x3f000>;
+};

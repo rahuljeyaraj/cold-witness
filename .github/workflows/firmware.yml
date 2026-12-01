@@ -24,6 +24,10 @@ jobs:
       matrix:
         board:
           - ophelia4ev/nrf54l15/cpuapp
+        # firmware/clock-<clock>.conf: crystal (LFXO) or internal RC.
+        clock:
+          - xtal
+          - rc
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -48,7 +52,8 @@ jobs:
         run: |
           cd ncs
           west build -p always -b "${{ matrix.board }}" \
-            -d "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/cold-witness/firmware"
+            -d "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/cold-witness/firmware" \
+            -- -DEXTRA_CONF_FILE=clock-${{ matrix.clock }}.conf
 
       - name: Board name for the artifact
         id: name
@@ -57,7 +62,7 @@ jobs:
       - name: Upload the image
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ steps.name.outputs.safe }}
+          name: firmware-${{ steps.name.outputs.safe }}-${{ matrix.clock }}
           path: |
             build/merged.hex
             build/firmware/zephyr/zephyr.hex

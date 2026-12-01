@@ -1,5 +1,6 @@
 # Flash the merged image with pyOCD (target nrf54l).
-#   .\scripts\flash.ps1               # flash the last build
+#   .\scripts\flash.ps1               # flash the crystal build
+#   .\scripts\flash.ps1 -Clock rc     # flash the RC build
 #   .\scripts\flash.ps1 -Unlock       # allow a mass erase if the chip is locked
 #
 # Auto-unlock is OFF by default. An unlock is a full erase, and a full erase
@@ -7,6 +8,7 @@
 # it. Use -Unlock only on purpose (first connect, before any key exists).
 param(
     [string]$Hex = "",
+    [ValidateSet("xtal", "rc")][string]$Clock = "xtal",
     [string]$Target = "nrf54l",
     [string]$Probe = "",
     [switch]$Unlock
@@ -17,7 +19,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 # Sysbuild writes merged.hex only when there is more than one image
 # (bootloader, second core). With one image, flash the app's zephyr.hex.
 if (-not $Hex) {
-    $build = Join-Path $repo "firmware\build"
+    $build = Join-Path $repo "firmware\build-$Clock"
     $Hex = Join-Path $build "merged.hex"
     if (-not (Test-Path $Hex)) { $Hex = Join-Path $build "firmware\zephyr\zephyr.hex" }
 }
