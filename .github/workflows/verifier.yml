@@ -31,6 +31,26 @@ jobs:
           python make_vectors.py
           git diff --exit-code -- ../vectors
 
+  clock:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: clock
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -e .[test]
+
+      - name: Test the PC logger and the rate fit
+        run: pytest -q
+
   typescript:
     runs-on: ubuntu-24.04
     defaults:

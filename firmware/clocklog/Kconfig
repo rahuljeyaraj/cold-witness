@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Cold-witness contributors
+# SPDX-License-Identifier: MIT
+
+mainmenu "Cold-witness clock log"
+
+config CW_CLOCKLOG_PERIOD_S
+	int "Seconds between wakes"
+	default 60
+	range 2 3600
+	help
+	  Wakes fall on multiples of this period in the GRTC count, so a late
+	  wake does not push the later ones.
+
+config CW_CLOCKLOG_SYSTEM_OFF
+	bool "Sleep in System OFF between wakes"
+	depends on NRF_GRTC_TIMER_SOURCE_LFXO
+	default y
+	help
+	  Each wake is then a reset, as in the logger. Only with the GRTC on
+	  the LFXO: LFLPRC stops in System OFF and the wake would never come.
+	  The RC build idles in System ON instead.
+
+source "Kconfig.zephyr"

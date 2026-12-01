@@ -1,0 +1,8 @@
+/*
+ * Copyright (c) 2026 Cold-witness contributors
+ * SPDX-License-Identifier: MIT
+ *
+ * The clock-log build uses the logger's board overlay unchanged.
+ */
+
+#include "../../boards/ophelia4ev_nrf54l15_cpuapp.overlay"

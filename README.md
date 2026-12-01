@@ -17,6 +17,8 @@ logger firmware itself is not written yet.
 - `verifier/` — the log verifier in Python, with the trip simulator that
   makes the test vectors; `verifier/ts/` is the same verifier in
   TypeScript for the phone.
+- `clock/` — the PC logger and rate fit for the clock runs, with the
+  clock-log firmware in `firmware/clocklog/`.
 - `vectors/` — signed test logs and the verdict each must get, shared by
   every verifier.
 - `web/` — notes on the phone receiver. See the licence note below.

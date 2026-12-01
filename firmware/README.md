@@ -47,3 +47,18 @@ Two config fragments choose the 32 kHz clock:
 ```
 
 CI builds both.
+
+## Clock-log build
+
+`clocklog/` is a second, small application for the clock runs: it wakes
+on a fixed GRTC grid and prints the GRTC count and die temperature over the
+console. It takes the same clock fragments, and its `boards/` folder
+includes the overlay above, so both apps see the same board. See
+`clock/README.md` for the PC side.
+
+```
+..\scripts\build.ps1 -App clocklog -Clock rc   # into build-clocklog-rc
+..\scripts\flash.ps1 -App clocklog -Clock rc
+```
+
+CI builds it for both clocks too.
