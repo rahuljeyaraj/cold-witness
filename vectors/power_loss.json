@@ -1,0 +1,36 @@
+{
+  "name": "power_loss",
+  "description": "Two days; power is lost for 37 minutes at hour 20. Device time restarts, so the log has a time break and an unknown gap.",
+  "file": "power_loss.cwlog",
+  "nonce": "69f4ebb55afd31de4e668482948d520e",
+  "key_id": "04cf75c68a6ab243",
+  "expected": {
+    "verdict": "INCOMPLETE",
+    "fail_reasons": 0,
+    "incomplete_reasons": 1,
+    "n": 2846,
+    "head": "332de2183cdfd0b1ebf84109e0f9421e2b7cd0d4da80dbbbb15f27a1dd0876d1",
+    "key_id": "04cf75c68a6ab243",
+    "anchored": false,
+    "rate_error_ppm": null,
+    "time_breaks": [
+      1201
+    ],
+    "armed_seq": 1,
+    "out_s": 0,
+    "longest_s": 0,
+    "excursions": 0,
+    "counted_excursions": 0,
+    "peak": null,
+    "t_min": 361,
+    "t_max": 540,
+    "t_avg": 450.594,
+    "mkt_c": 4.519,
+    "nodata_s": 0,
+    "drops": 0,
+    "boots": 1,
+    "taps": 1
+  },
+  "link": "https://rahuljeyaraj.github.io/cold-witness/#cw1.Q1dTVAEBAgTA3sD_7gAAAQTPdcaKarJDQ1ctUE9XRVItMDEAAAAAAFIIC2W1Df98nmw-h1gOECUmilo1DzOBLdJ4UoQcruH1HQsAAHJfnFxN77XC52bGktEnt4ykKZzi0Osnx89y-qhfjESzrRD18RYAAAAAAAAAAAAAAAAAAAAAAAAAGgsAAMh9AQAAAAAAAAAAAGkBHAIAAAEAAQAAAA.VqfEPaxoAW0jg_6k_BMO1TjDXgG3AXQCuIep-50byyFK61rAdoUyKm8wSyUApNt8ChPNqZBqP5zMd5DAyXhi0Q.BPr5Ndk93uj3WtecVmh06z1sdmwMabq4lWmz3mwSRWjKtpdq7NVVVDVSFUEbMgSaXN_CbhF6ckI_z7LIEkeYOWA",
+  "link_valid": true
+}

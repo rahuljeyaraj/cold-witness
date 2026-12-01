@@ -1,0 +1,10 @@
+{
+  "name": "tampered_truncated",
+  "description": "The clean trip with its last two records removed.",
+  "file": "tampered_truncated.cwlog",
+  "nonce": "3b066804f6d1d077173cfe4d06002e6a",
+  "key_id": "04cf75c68a6ab243",
+  "expected": {
+    "verdict": "INVALID"
+  }
+}

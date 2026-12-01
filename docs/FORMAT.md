@@ -5,8 +5,11 @@ the phone page. Each of them follows this file; if the code and this file
 disagree, the code is wrong. A change to any layout here bumps the
 version number.
 
-Status: draft 1, 2026-12-01. No firmware writes it yet. The Python
-verifier (next) and its test vectors will be the first implementation.
+Status: draft 2, 2026-12-01. No firmware writes it yet. The Python
+verifier in `verifier/` implements it, and the test vectors in `vectors/`
+are its first output. Draft 2 settles the judging edge cases found while
+writing the verifier (section 10.3) and adds the log file (section 12).
+No byte layout changed, so the version stays 1.
 
 Contents:
 
@@ -21,6 +24,7 @@ Contents:
 9. Trip states
 10. How a log is judged
 11. Device storage (informative)
+12. The log file
 
 ---
 
@@ -175,7 +179,7 @@ check     = ECDSA-P256-Verify(public key, M, signature)   (WebCrypto hashes M it
 | 108 | 8  | u64 | `t_sign` | Device time when `M` was made. |
 | 116 | 16 | -   | `nonce` | From the phone for a read-out (section 8); zero for a tap. |
 | 132 | 4  | u32 | `readings` | Number of `READING` records. |
-| 136 | 4  | u32 | `elapsed_s` | `(t_sign - seal_t) / 1e6`, device time, not corrected. |
+| 136 | 4  | u32 | `elapsed_s` | `(t_sign - seal_t) / 1e6`, device time, not corrected. 0 if `t_sign < seal_t` (after a power loss). |
 | 140 | 4  | u32 | `out_s` | Seconds out of band, counted excursions only, by the device's own count. |
 | 144 | 4  | u32 | `longest_s` | Longest counted excursion, seconds. |
 | 148 | 2  | i16 | `t_min` | Lowest reading since arming. 0x7FFF if none. |
@@ -322,8 +326,15 @@ The verifier is given the seal record, the records `1..N`, a statement
 
 ### 10.1 Integrity
 
-1. The seal record has magic `CWSL`, version 1, and zero reserved bytes.
-2. Every record has `seq = n`, a known type and zero reserved bytes.
+1. The seal record has magic `CWSL`, version 1, zero reserved bytes, and
+   settings in range (`clock` 0 or 1, `period_s` 10 to 3600,
+   `band_low < band_high`, `arm_mode` 0 to 3, `drop_rule` 0 or 1).
+2. Every record has `seq = n`, a known type and zero reserved bytes. A
+   `READING` has `status` 0 to 2, and `temp` 0x8000 unless `status` is 0.
+   A `FULL` record is the last record.
+   The statement has magic `CWST`, version 1, `kind` 1 or 2, `verdict`
+   0 to 3, no reserved flag bits, zero reserved bytes, and the seal
+   record's `shipment_id`.
 3. Rebuild `h0..hN`. `M.h0` must equal `h0`, `M.n` must be `N` and
    `M.head` must equal `hN`.
 4. `SHA-256(public key)[0:8]` must equal `M.key_id` and the seal
@@ -357,7 +368,8 @@ the log has a time break at that record. Records after the break are on
 a new, unanchored timebase: their order is known, their real time is
 not. The verifier maps them with nominal rate from the arrival anchor if
 it lies after the break, and otherwise does not place them in real time.
-The gap itself is reported as unknown.
+The gap itself is reported as unknown. With a time break before the
+arrival anchor, `k` stays nominal and no clock error is given.
 
 ### 10.3 Readings, excursions and the verdict
 
@@ -365,20 +377,34 @@ The gap itself is reported as unknown.
    `arm_mode` 0: armed at `T0`. 1: armed at the first `READING` with
    status 0 and `band_low <= temp <= band_high`. 2: armed at
    `T0 + arm_delay_min * 60e6`. 3: whichever of 1 and 2 is first.
+   Records are walked in order; a record is after arming if arming
+   happened at or before it. For modes 2 and 3, a time break before the
+   delay ends arms the trip at the first record after the break, because
+   the delay can no longer be measured. That is the strict choice.
 2. **Coverage.** Each armed reading stands for the time from its own
-   `t` to the next reading's `t`, at most `2 * period_s`. The last reading
-   before the end of the judged span stands for one `period_s`. Time not
-   covered by any reading is **no data**.
+   `t` to the next armed reading's `t` in the same timebase, at most
+   `2 * period_s`. The last armed reading of the judged span stands for
+   the time up to the span's end (the last `ARRIVE`, or the last record),
+   at most `2 * period_s`. The last armed reading before a time break
+   stands for one `period_s`; the gap after it is unknown, not no data.
+   **Lead-in:** the time from arming to the first armed reading, and from
+   the first record after a time break to the first reading after it, is
+   not judged, up to `2 * period_s`. (The first sample comes one period
+   after sealing by design.) Any armed time not covered and not lead-in
+   is **no data**.
 3. **Out of band** means status 0 and `temp < band_low` or
-   `temp > band_high`. A reading with no value (status not 0) is no data.
+   `temp > band_high`. A reading with no value (status not 0) is no data
+   for its whole coverage.
 4. **Excursion:** a run of consecutive armed out-of-band readings, not
-   broken by an in-band reading. Its duration is the sum of their
-   coverage, in real time. It is **counted** if its duration is at least
+   broken by an in-band reading. A reading with no value neither ends a
+   run nor adds to it. Its duration is the sum of their coverage, in
+   real time. It is **counted** if its duration is at least
    `alarm_delay_min`.
 5. **Fail** if any counted excursion is longer than `single_limit_min`
    (unless 0xFFFF), or the counted excursions together are longer than
    `total_limit_min` (unless 0xFFFF), or `drop_rule` is 1 and a `DROP`
-   record falls after arming.
+   record falls after arming. A limit of 0 fails on any counted
+   excursion, even one of zero length.
 6. The judged span is from `T0` to the last `ARRIVE` record, or to the
    last record if there is none.
 
@@ -387,9 +413,9 @@ The gap itself is reported as unknown.
 - **INVALID**: section 10.1 failed.
 - **FAIL**: a rule in step 5 failed.
 - **INCOMPLETE**: no rule failed, but at least one of: no `ARRIVE`
-  record; a time break; no data for longer than `alarm_delay_min` (or
-  for any time, if that is 0) while armed; the trip never armed; a `FULL`
-  record.
+  record; a time break; one unbroken stretch of no data longer than
+  `alarm_delay_min` (or any no data, if that is 0) while armed; the trip
+  never armed; a `FULL` record.
 - **PASS**: otherwise.
 
 ### 10.4 What the report shows
@@ -436,3 +462,25 @@ the rules above.
 - At 60 s per sample the 1108 KB log holds 70,911 records, about 49
   days. The sample period is in the seal record; a longer trip needs a
   longer period.
+
+## 12. The log file
+
+How a read-out is saved and passed around: by the phone when it exports a
+log, by the PC bench client, and in the test vectors. One file holds
+everything the verifier needs. Extension `.cwlog`.
+
+| Offset | Size | Field |
+|-------:|-----:|-------|
+| 0   | 4   | ASCII `CWLF` |
+| 4   | 1   | Version, 1 |
+| 5   | 3   | Reserved, zero |
+| 8   | 65  | Public key (section 1) |
+| 73  | 160 | Statement `M` (section 6) |
+| 233 | 64  | Signature over `M` |
+| 297 | 128 | Seal record (section 4) |
+| 425 | 16 each | Records 1 to N (section 2), in order |
+
+The file length is `425 + 16 * N`. Nothing in the file is trusted until
+section 10.1 passes: a file whose length is not of that form, or whose
+header is wrong, is **INVALID**. The nonce the reader sent is not in the
+file; the reader keeps it and checks it against `M.nonce`.

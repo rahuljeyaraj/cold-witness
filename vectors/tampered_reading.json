@@ -1,0 +1,10 @@
+{
+  "name": "tampered_reading",
+  "description": "The clean trip with reading 2000 raised by 1.00 \u00b0C after signing.",
+  "file": "tampered_reading.cwlog",
+  "nonce": "3b066804f6d1d077173cfe4d06002e6a",
+  "key_id": "04cf75c68a6ab243",
+  "expected": {
+    "verdict": "INVALID"
+  }
+}

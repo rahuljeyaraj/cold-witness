@@ -1,0 +1,32 @@
+{
+  "name": "no_arrival",
+  "description": "One day, read out with no arrival anchor: times are uncorrected.",
+  "file": "no_arrival.cwlog",
+  "nonce": "ae3504ea3eaaa0193b10e5332f7aaa18",
+  "key_id": "04cf75c68a6ab243",
+  "expected": {
+    "verdict": "INCOMPLETE",
+    "fail_reasons": 0,
+    "incomplete_reasons": 1,
+    "n": 1439,
+    "head": "9d9a6c097cb570858210d86526da12bbf4598735634b1bd9902ce8a61eb2b64f",
+    "key_id": "04cf75c68a6ab243",
+    "anchored": false,
+    "rate_error_ppm": null,
+    "time_breaks": [],
+    "armed_seq": 1,
+    "out_s": 0,
+    "longest_s": 0,
+    "excursions": 0,
+    "counted_excursions": 0,
+    "peak": null,
+    "t_min": 362,
+    "t_max": 539,
+    "t_avg": 450.072,
+    "mkt_c": 4.514,
+    "nodata_s": 0,
+    "drops": 0,
+    "boots": 0,
+    "taps": 0
+  }
+}

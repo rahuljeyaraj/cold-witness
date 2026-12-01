@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coldwitness"
+version = "0.1.0"
+description = "Checks and judges Cold-witness cold-chain logs (docs/FORMAT.md)"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=43"]
+
+[project.optional-dependencies]
+chart = ["matplotlib"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["coldwitness"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

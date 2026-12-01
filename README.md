@@ -4,15 +4,19 @@ A sealed cold-chain temperature logger built on one Würth Elektronik
 Proteus-IV (nRF54L15) evaluation board. It keeps its own time, chains and
 signs its own record, and is read by tapping a phone on the closed box.
 
-**Status:** early build. The firmware folder holds a copy of the Zephyr
-Bluetooth LE peripheral sample, used to prove the toolchain and CI. Nothing
-here is the logger yet.
+**Status:** early build. The record format is written (`docs/FORMAT.md`)
+and the Python verifier implements it, tested on simulated trips that are
+kept as shared test vectors (`vectors/`). The firmware folder holds the
+board overlay and a copy of the Zephyr Bluetooth LE peripheral sample; the
+logger firmware itself is not written yet.
 
 ## Layout
 
 - `firmware/` — Zephyr / nRF Connect SDK application for the board.
-- `verifier/` — the log verifier (Python first, then a TypeScript module for
-  the phone).
+- `verifier/` — the log verifier in Python, with the trip simulator that
+  makes the test vectors. A TypeScript module for the phone comes next.
+- `vectors/` — signed test logs and the verdict each must get, shared by
+  every verifier.
 - `web/` — notes on the phone receiver. See the licence note below.
 - `docs/` — the record format (`docs/FORMAT.md`), wiring, board changes
   and results.
